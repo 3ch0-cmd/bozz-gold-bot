@@ -1,22 +1,44 @@
 import requests
+import time
+import sys
 
-url = "https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=5m&limit=200"
-data = requests.get(url).json()
-high = [float(c[2]) for c in data]
-low = [float(c[3]) for c in data]
-close = [float(c[4]) for c in data]
+url = "https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=5m&range=5d"
+headers = {"User-Agent": "Mozilla/5.0"}
+data = requests.get(url, headers=headers).json()
 
-period = 10
+result = data["chart"]["result"][0]
+ts = result["timestamp"]
+quote = result["indicators"]["quote"][0]
+
+candles = []
+for i in range(len(ts)):
+    if quote["close"][i] is None:
+        continue
+    candles.append((ts[i], quote["high"][i], quote["low"][i], quote["close"][i]))
+
+if time.time() - candles[-1][0] < 300:
+    candles = candles[:-1]
+
+umur_menit = (time.time() - candles[-1][0]) / 60
+if umur_menit > 20:
+    print(f"Data basi {umur_menit:.0f} menit, pasar tutup. Diam saja.")
+    sys.exit()
+
+high = [c[1] for c in candles]
+low = [c[2] for c in candles]
+close = [c[3] for c in candles]
+
+periode = 10
 mult = 3
 
 tr = [high[0] - low[0]]
 for i in range(1, len(close)):
     tr.append(max(high[i] - low[i], abs(high[i] - close[i-1]), abs(low[i] - close[i-1])))
 
-atr = [sum(tr[:period]) / period]
-for i in range(period, len(tr)):
-    atr.append((atr[-1] * (period - 1) + tr[i]) / period)
-atr = [0] * (period - 1) + atr
+atr = [sum(tr[:periode]) / periode]
+for i in range(periode, len(tr)):
+    atr.append((atr[-1] * (periode - 1) + tr[i]) / periode)
+atr = [0] * (periode - 1) + atr
 
 upper = []
 lower = []
@@ -40,10 +62,19 @@ for i in range(len(close)):
             trend.append(trend[-1])
 
 print("Harga Emas:", close[-1])
-print("BOZZ: BUY" if trend[-1] == 1 else "BOZZ: SELL")
+print("BOZZ: BELI" if trend[-1] == 1 else "BOZZ: JUAL")
 print("Garis:", round(lower[-1] if trend[-1] == 1 else upper[-1], 2))
-pesan = f"BOZZ Gold: {'BUY' if trend[-1] == 1 else 'SELL'} harga {close[-1]}"
+pesan = f"BOZZ Emas: {'BUY' if trend[-1] == 1 else 'SELL'} harga {close[-1]}"
 requests.post("https://ntfy.sh/bozz-gold-3ch0-x7k9p2", data=pesan.encode())
-print("Notif terkirim")
+print("Notifikasi terkirim")
+
+
+
+
+
+
+
+
+
 
 

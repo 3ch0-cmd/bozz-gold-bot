@@ -42,3 +42,8 @@ for i in range(len(close)):
 print("Harga Emas:", close[-1])
 print("BOZZ: BUY" if trend[-1] == 1 else "BOZZ: SELL")
 print("Garis:", round(lower[-1] if trend[-1] == 1 else upper[-1], 2))
+pesan = f"BOZZ Gold: {'BUY' if trend[-1] == 1 else 'SELL'} harga {close[-1]}"
+requests.post("https://ntfy.sh/bozz-gold-3ch0-x7k9p2", data=pesan.encode())
+print("Notif terkirim")
+
+

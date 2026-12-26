@@ -61,10 +61,25 @@ for i in range(len(close)):
         else:
             trend.append(trend[-1])
 
-print("Harga Emas:", close[-1])
-print("BOZZ: BELI" if trend[-1] == 1 else "BOZZ: JUAL")
+harga = close[-1]
+atr_now = atr[-1]
+sinyal = "BUY" if trend[-1] == 1 else "SELL"
+
+if sinyal == "BUY":
+    sl = harga - 1.5 * atr_now
+    tp = harga + 2.25 * atr_now
+else:
+    sl = harga + 1.5 * atr_now
+    tp = harga - 2.25 * atr_now
+
+print("Harga Emas:", harga)
+print("BOZZ:", sinyal)
+print("ATR:", round(atr_now, 2))
+print("TP:", round(tp, 2))
+print("SL:", round(sl, 2))
 print("Garis:", round(lower[-1] if trend[-1] == 1 else upper[-1], 2))
-pesan = f"BOZZ Emas: {'BUY' if trend[-1] == 1 else 'SELL'} harga {close[-1]}"
+
+pesan = f"BOZZ Emas: {sinyal} {harga:.2f}\nTP: {tp:.2f}\nSL: {sl:.2f}"
 requests.post("https://ntfy.sh/bozz-gold-3ch0-x7k9p2", data=pesan.encode())
 print("Notifikasi terkirim")
 

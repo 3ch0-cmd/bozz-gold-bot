@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ECHO TRADE</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0a0a;color:#eee;font-family:Arial,sans-serif;padding:22px 16px 90px}
+.wrap{max-width:720px;margin:auto}
+h1{color:#f5c542;letter-spacing:3px;text-align:center;margin:8px 0 4px;font-size:32px}
+.sub{color:#999;letter-spacing:2px;font-size:12px;text-align:center}
+.garis{width:70px;height:3px;background:#f5c542;margin:14px auto 20px;border-radius:3px}
+.card{background:linear-gradient(160deg,#1c1c1c,#111);border:1px solid #6b5518;border-radius:16px;padding:18px;margin-bottom:14px}
+.pair{font-size:20px;font-weight:bold;letter-spacing:1px}
+.jam{color:#999;font-size:13px;margin-top:4px}
+.badge{display:inline-block;padding:5px 16px;border-radius:20px;font-size:14px;font-weight:bold;margin:12px 0}
+.buy{background:#123d22;color:#2ee06f}.sell{background:#3d1212;color:#ff5a5a}
+.baris{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #2a2a2a;color:#ccc}
+.baris b{color:#fff}
+.kosong{color:#999;border:1px dashed #555;border-radius:16px;padding:34px;text-align:center}
+.stat{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;text-align:center}
+.stat .card{margin:0;padding:16px 6px}
+.angka{font-size:26px;font-weight:bold;color:#f5c542}
+.label{color:#999;font-size:12px;margin-top:4px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#141414;border-top:1px solid #6b5518;display:flex}
+nav button{flex:1;background:none;border:0;color:#999;padding:16px 0;font-size:15px;font-weight:bold}
+nav button.aktif{color:#f5c542}
+.sembunyi{display:none}
+</style></head><body><div class="wrap">
+<h1>ECHO TRADE</h1><div class="sub">SINYAL EMAS &bull; XAUUSD</div><div class="garis"></div>
+<div id="hal-sinyal">Memuat sinyal...</div>
+<div id="hal-riwayat" class="sembunyi"></div>
+<div id="hal-laporan" class="sembunyi"></div>
+</div>
+<nav>
+<button id="btn-sinyal" class="aktif" onclick="buka('sinyal')">Sinyal</button>
+<button id="btn-riwayat" onclick="buka('riwayat')">Riwayat</button>
+<button id="btn-laporan" onclick="buka('laporan')">Laporan</button>
+</nav>
+<script>
+function buka(n){
+ ['sinyal','riwayat','laporan'].forEach(x=>{
+  document.getElementById('hal-'+x).classList.toggle('sembunyi',x!==n);
+  document.getElementById('btn-'+x).classList.toggle('aktif',x===n);
+ });
+}
+function kartu(m){
+ const teks=(m.title?m.title+'\n':'')+m.message;
+ const arah=/SELL/i.test(teks)?'SELL':'BUY';
+ const jam=new Date(m.time*1000).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});
+ let isi='';
+ teks.split('\n').forEach(b=>{
+  const p=b.split(/[:@]/);
+  if(p.length>1&&p[0].trim()&&p.slice(1).join(':').trim())
+   isi+='<div class="baris"><span>'+p[0].trim()+'</span><b>'+p.slice(1).join(':').trim()+'</b></div>';
+ });
+ if(!isi)isi='<div class="baris"><span>'+m.message+'</span></div>';
+ return '<div class="card"><div class="pair">XAUUSD</div><div class="jam">'+jam+'</div>'+
+ '<span class="badge '+(arah==='BUY'?'buy':'sell')+'">'+arah+'</span>'+isi+'</div>';
+}
+async function muat(){
+ try{
+  const r=await fetch('https://ntfy.sh/bozz-gold-3ch0-x7k9p2/json?poll=1&since=all');
+  const t=await r.text();
+  const msgs=t.trim().split('\n').filter(Boolean).map(x=>JSON.parse(x)).filter(m=>m.event==='message').reverse();
+  if(!msgs.length){
+   document.getElementById('hal-sinyal').innerHTML='<div class="kosong">Belum ada sinyal</div>';
+   return;
+  }
+  document.getElementById('hal-sinyal').innerHTML=kartu(msgs[0]);
+  document.getElementById('hal-riwayat').innerHTML=msgs.map(kartu).join('');
+  const buy=msgs.filter(m=>/BUY/i.test(m.message)).length;
+  const sell=msgs.filter(m=>/SELL/i.test(m.message)).length;
+  document.getElementById('hal-laporan').innerHTML=
+   '<div class="stat"><div class="card"><div class="angka">'+msgs.length+'</div><div class="label">Total Sinyal</div></div>'+
+   '<div class="card"><div class="angka">'+buy+'</div><div class="label">BUY</div></div>'+
+   '<div class="card"><div class="angka">'+sell+'</div><div class="label">SELL</div></div></div>'+
+   '<p style="color:#999;text-align:center">Winrate dan total pip menyusul setelah bot mencatat hasil TP/SL.</p>';
+ }catch(e){
+  document.getElementById('hal-sinyal').innerHTML='<div class="kosong">Gagal memuat sinyal</div>';
+ }
+}
+muat();
+</script></body></html>

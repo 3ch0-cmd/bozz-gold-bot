@@ -19,7 +19,7 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add signal.json
+          git add signal.json  || exit 0
           git diff --cached --quiet || git commit -m "update signal"
           git push
         

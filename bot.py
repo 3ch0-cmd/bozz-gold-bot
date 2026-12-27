@@ -84,6 +84,11 @@ requests.post("https://ntfy.sh/bozz-gold-3ch0-x7k9p2", data=pesan.encode())
 print("Notifikasi terkirim")
 
 
+import json, datetime
+data = {"signal": sinyal, "price": round(harga, 2), "tp": round(tp, 2), "sl": round(sl, 2), "atr": round(atr_now, 2), "time": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+with open("signal.json", "w") as f:
+    json.dump(data, f)
+
 
 
 
